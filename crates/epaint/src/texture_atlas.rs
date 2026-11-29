@@ -272,7 +272,13 @@ impl TextureAtlas {
 }
 
 fn resize_to_min_height(image: &mut FontImage, required_height: usize) -> bool {
-    while required_height >= image.height() {
+    // Tasty patch: not part of upstream.
+    // stop doubling at the atlas width. A row ending exactly at the
+    // image height would otherwise double it and raise `max_height`, so sizes that
+    // all pass `can_always_allocate` could take the image past the GPU texture
+    // limit, and wgpu panics on that upload. `allocate` only comes here with
+    // `required_height <= max_height`, so the glyph still fits.
+    while required_height >= image.height() && image.height() < image.width() {
         image.size[1] *= 2; // double the height
     }
 
